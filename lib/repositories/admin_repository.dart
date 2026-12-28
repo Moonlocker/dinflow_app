@@ -529,6 +529,29 @@ class AdminRepository {
   // WhatsApp
   // ==========================================================================
 
+  /// Quem responde no WhatsApp e quantas mensagens falharam.
+  /// Retorna nulo se o banco ainda não tiver o assistente nativo.
+  Future<({bool isNative, int failures})?> fetchWhatsAppStatus() async {
+    try {
+      final config = await _client
+          .from('whatsapp_config')
+          .select('engine')
+          .limit(1)
+          .maybeSingle();
+      if (config == null) return null;
+      final failed = await Future.wait([
+        for (final table in ['whatsapp_inbox', 'whatsapp_outbox'])
+          _client.from(table).select('id').eq('status', 'failed').limit(100),
+      ]);
+      return (
+        isNative: config['engine'] == 'dinflow',
+        failures: failed.fold<int>(0, (total, rows) => total + rows.length),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<List<Map<String, dynamic>>> listWhatsAppMessages() async {
     final data = await _client
         .from('whatsapp_messages')

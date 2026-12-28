@@ -20,6 +20,7 @@ class _AdminWhatsAppSectionState extends State<AdminWhatsAppSection> {
   List<Map<String, dynamic>> _messages = const [];
   Map<String, String> _names = const {};
   Map<String, String> _userIds = const {};
+  ({bool isNative, int failures})? _status;
 
   @override
   void initState() {
@@ -39,6 +40,7 @@ class _AdminWhatsAppSectionState extends State<AdminWhatsAppSection> {
       ]);
       final messages = results[0];
       final contacts = results[1];
+      final status = await _repo.fetchWhatsAppStatus();
       final names = <String, String>{};
       final userIds = <String, String>{};
       for (final contact in contacts) {
@@ -54,6 +56,7 @@ class _AdminWhatsAppSectionState extends State<AdminWhatsAppSection> {
         _messages = messages;
         _names = names;
         _userIds = userIds;
+        _status = status;
         _loading = false;
       });
     } catch (_) {
@@ -121,7 +124,7 @@ class _AdminWhatsAppSectionState extends State<AdminWhatsAppSection> {
 
     final conversations = _conversations;
 
-    return RefreshIndicator(
+    final list = RefreshIndicator(
       onRefresh: _load,
       child: conversations.isEmpty
           ? ListView(
@@ -199,6 +202,66 @@ class _AdminWhatsAppSectionState extends State<AdminWhatsAppSection> {
                 );
               },
             ),
+    );
+
+    final status = _status;
+    if (status == null) return list;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          child: _StatusCard(isNative: status.isNative, failures: status.failures),
+        ),
+        Expanded(child: list),
+      ],
+    );
+  }
+}
+
+/// Quem responde aos clientes e se há mensagens com falha.
+/// A configuração e o reenvio ficam no painel web.
+class _StatusCard extends StatelessWidget {
+  const _StatusCard({required this.isNative, required this.failures});
+
+  final bool isNative;
+  final int failures;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final hasFailures = failures > 0;
+    return AppCard(
+      child: Row(
+        children: [
+          Icon(
+            hasFailures ? Icons.error_outline : Icons.check_circle_outline,
+            color: hasFailures
+                ? theme.colorScheme.error
+                : theme.colorScheme.primary,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isNative ? 'O DinFlow está respondendo' : 'O N8N está respondendo',
+                  style: theme.textTheme.bodyMedium
+                      ?.copyWith(fontWeight: FontWeight.w600),
+                ),
+                Text(
+                  hasFailures
+                      ? 'Mensagens com falha: $failures. Reenvie pelo painel web, em WhatsApp, Assistente.'
+                      : 'Nenhuma mensagem com falha.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

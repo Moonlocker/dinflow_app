@@ -87,14 +87,17 @@ class WhatsappHelperPage extends StatelessWidget {
                         ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 8),
-                  const _Bullet('Adicionar transações: "Gastei 50 reais no almoço"'),
-                  const _Bullet('Editar ou excluir lançamentos pelo ID'),
-                  const _Bullet('Solicitar relatórios financeiros'),
-                  const _Bullet('Consultar saldo e resumo do mês'),
+                  const _Bullet('Lançar por texto, áudio ou foto do recibo: "Gastei 50 reais no almoço"'),
+                  const _Bullet('Lançar parcelado: "Tênis em 3x de 80"'),
+                  const _Bullet('Dar baixa em conta fixa: "Paguei o aluguel"'),
+                  const _Bullet('Guardar em uma meta: "Guardei 200 para a viagem"'),
+                  const _Bullet('Pedir o resumo: "Quanto gastei este mês?"'),
+                  const _Bullet('Editar ou excluir pelo ID, ou dizendo "o último"'),
                   const SizedBox(height: 8),
                   Text(
                     'Cada lançamento recebe um ID único (ex.: WP26) para '
-                    'edições e exclusões posteriores.',
+                    'edições e exclusões posteriores. Se errou, toque em Desfazer '
+                    'na própria conversa.',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
