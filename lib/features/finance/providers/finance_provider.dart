@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/realtime/realtime_utils.dart';
+import '../../../core/utils/dates.dart';
 import '../../../models/category.dart';
 import '../../../models/goal.dart';
 import '../../../models/transaction.dart';
@@ -190,19 +191,14 @@ class FinanceProvider extends ChangeNotifier {
     if (userId == null) throw StateError('Usuário não autenticado');
 
     if (installments > 1) {
-      final installmentAmount = amount / installments;
-      for (var i = 0; i < installments; i++) {
-        final installmentDate = DateTime(date.year, date.month + i, date.day);
-        await _transactions.createTransaction(
-          userId: userId,
-          amount: installmentAmount,
-          type: type,
-          date: installmentDate,
-          description: '$description (${i + 1}/$installments)',
-          categoryId: categoryId,
-          authorNumber: authorNumber,
-        );
-      }
+      await _transactions.createInstallments(
+        userId: userId,
+        type: type,
+        description: description,
+        items: buildInstallments(amount, installments, date),
+        categoryId: categoryId,
+        authorNumber: authorNumber,
+      );
     } else {
       await _transactions.createTransaction(
         userId: userId,

@@ -42,6 +42,29 @@ class TransactionsRepository {
     return Transaction.fromMap(data);
   }
 
+  /// Grava todas as parcelas de uma vez: ou entram todas, ou nenhuma.
+  Future<void> createInstallments({
+    required String userId,
+    required String type,
+    required String description,
+    required List<({double amount, DateTime date})> items,
+    String? categoryId,
+    String? authorNumber,
+  }) {
+    return _client.from('transactions').insert([
+      for (final (index, item) in items.indexed)
+        {
+          'user_id': userId,
+          'amount': item.amount,
+          'type': type,
+          'date': _dateOnly(item.date),
+          'description': '$description (${index + 1}/${items.length})',
+          'category_id': categoryId,
+          'author_number': authorNumber,
+        },
+    ]);
+  }
+
   Future<Transaction> updateTransaction({
     required String id,
     required String userId,

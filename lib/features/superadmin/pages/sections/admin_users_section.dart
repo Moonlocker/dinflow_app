@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/utils/dates.dart';
 import '../../../../models/admin_user.dart';
 import '../../../../models/plan.dart';
 import '../../../../repositories/admin_repository.dart';
@@ -551,13 +552,13 @@ class _UserEditDialogState extends State<_UserEditDialog> {
     final now = DateTime.now();
     switch (plan.recurrence) {
       case 'yearly':
-        return DateTime(now.year + 1, now.month, now.day);
+        return dayInMonth(now.year + 1, now.month, now.day);
       case 'semiannually':
-        return DateTime(now.year, now.month + 6, now.day);
+        return dayInMonth(now.year, now.month + 6, now.day);
       case 'quarterly':
-        return DateTime(now.year, now.month + 3, now.day);
+        return dayInMonth(now.year, now.month + 3, now.day);
       default:
-        return DateTime(now.year, now.month + 1, now.day);
+        return dayInMonth(now.year, now.month + 1, now.day);
     }
   }
 

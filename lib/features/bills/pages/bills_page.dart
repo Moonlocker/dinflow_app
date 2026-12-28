@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/utils/dates.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../models/bill.dart';
 import '../../../widgets/app_card.dart';
@@ -39,7 +40,7 @@ class _BillsPageState extends State<BillsPage> {
     final bills = context.read<BillsProvider>();
     final now = DateTime.now();
     final reference = bills.currentDate;
-    final dueDate = DateTime(reference.year, reference.month, bill.dueDay);
+    final dueDate = dayInMonth(reference.year, reference.month, bill.dueDay);
     final isCurrentMonth =
         now.year == reference.year && now.month == reference.month;
     final days = dueDate
@@ -62,7 +63,7 @@ class _BillsPageState extends State<BillsPage> {
     final isCurrentMonth =
         now.year == reference.year && now.month == reference.month;
     if (!isCurrentMonth) return false;
-    final dueDate = DateTime(reference.year, reference.month, bill.dueDay);
+    final dueDate = dayInMonth(reference.year, reference.month, bill.dueDay);
     final today = DateTime(now.year, now.month, now.day);
     return dueDate.isBefore(today);
   }
