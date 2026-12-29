@@ -6,6 +6,8 @@ import 'core/theme/app_theme.dart';
 import 'core/theme/theme_controller.dart';
 import 'features/auth/pages/biometric_unlock_page.dart';
 import 'features/auth/pages/login_page.dart';
+import 'features/auth/pages/two_factor_page.dart';
+import 'features/auth/pages/whatsapp_required_page.dart';
 import 'features/auth/providers/auth_provider.dart';
 import 'features/authors/providers/author_provider.dart';
 import 'features/bills/providers/bills_provider.dart';
@@ -74,7 +76,9 @@ class _AuthGate extends StatelessWidget {
       case AuthStatus.unauthenticated:
         return const LoginPage();
       case AuthStatus.authenticated:
+        if (auth.twoFactorPending) return const TwoFactorPage();
         if (auth.biometricPending) return const BiometricUnlockPage();
+        if (auth.needsWhatsapp) return const WhatsappRequiredPage();
         return const AppShell();
     }
   }

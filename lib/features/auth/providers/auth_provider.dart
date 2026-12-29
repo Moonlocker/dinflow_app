@@ -20,6 +20,9 @@ enum AuthStatus { unknown, unauthenticated, authenticated }
 /// Chave local onde o usuário opta pelo desbloqueio biométrico.
 const String _biometricPrefKey = 'dinflow_biometric_enabled';
 
+/// Id de quem já informou o código das duas etapas neste aparelho.
+const String _twoFactorPrefKey = 'dinflow_two_factor_ok';
+
 /// Estado global de sessão, perfil, assinatura e configurações globais.
 ///
 /// Espelha o `SimpleAuthContext` do webapp, porém simplificado para o app.
@@ -54,6 +57,7 @@ class AuthProvider extends ChangeNotifier {
   String? _errorMessage;
   bool _biometricEnabled = false;
   bool _biometricPending = false;
+  String? _twoFactorVerifiedId;
 
   AuthStatus get status => _status;
   User? get user => _user;
@@ -75,6 +79,18 @@ class AuthProvider extends ChangeNotifier {
   /// Se uma sessão restaurada ainda aguarda a confirmação biométrica.
   bool get biometricPending => _biometricPending;
 
+  /// Se falta informar o código das duas etapas neste aparelho.
+  bool get twoFactorPending =>
+      (_profile?.twoFactorEnabled ?? false) && _twoFactorVerifiedId != _user?.id;
+
+  /// Quem entra com o Google não informa o WhatsApp no cadastro.
+  bool get needsWhatsapp {
+    final profile = _profile;
+    if (profile == null || profile.isSuperadmin) return false;
+    return (profile.whatsapp ?? '').isEmpty &&
+        _user?.appMetadata['provider'] == 'google';
+  }
+
   /// Se a conta possui senha (email) e pode alterá-la pelo app.
   ///
   /// Contas criadas exclusivamente por OAuth (Google/Apple) não possuem senha,
@@ -92,6 +108,7 @@ class AuthProvider extends ChangeNotifier {
   Future<void> init() async {
     await _loadGlobalSettings();
     await _loadBiometricPreference();
+    await _loadTwoFactorVerified();
 
     final session = _auth.currentSession;
     _user = session?.user;
@@ -114,6 +131,7 @@ class AuthProvider extends ChangeNotifier {
         _subscription = null;
         _planAccess = null;
         _status = AuthStatus.unauthenticated;
+        await _setTwoFactorVerified(null);
         notifyListeners();
         return;
       }
@@ -295,8 +313,22 @@ class AuthProvider extends ChangeNotifier {
     await refresh();
   }
 
-  Future<void> logout() async {
-    await _auth.signOut();
+  /// Confere o código das duas etapas e libera a conta neste aparelho.
+  Future<bool> verifyTwoFactor(String code) async {
+    final ok = await _auth.verifyTwoFactor(code);
+    if (ok) await confirmTwoFactor();
+    return ok;
+  }
+
+  /// Registra que o código acabou de ser informado neste aparelho.
+  Future<void> confirmTwoFactor() async {
+    await _setTwoFactorVerified(_user?.id);
+    notifyListeners();
+  }
+
+  Future<void> logout({bool everywhere = false}) async {
+    await _auth.signOut(everywhere: everywhere);
+    await _setTwoFactorVerified(null);
     _user = null;
     _profile = null;
     _subscription = null;
@@ -351,6 +383,26 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
     }
     return ok;
+  }
+
+  Future<void> _loadTwoFactorVerified() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _twoFactorVerifiedId = prefs.getString(_twoFactorPrefKey);
+    } catch (_) {
+      _twoFactorVerifiedId = null;
+    }
+  }
+
+  Future<void> _setTwoFactorVerified(String? userId) async {
+    if (_twoFactorVerifiedId == userId) return;
+    _twoFactorVerifiedId = userId;
+    final prefs = await SharedPreferences.getInstance();
+    if (userId == null) {
+      await prefs.remove(_twoFactorPrefKey);
+    } else {
+      await prefs.setString(_twoFactorPrefKey, userId);
+    }
   }
 
   Future<void> _loadBiometricPreference() async {

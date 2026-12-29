@@ -114,6 +114,8 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
 
     setState(() => _saving = true);
     try {
+      // Quem acabou de provar o código não precisa digitá-lo de novo agora.
+      await auth.confirmTwoFactor();
       await auth.updateProfile({
         'two_factor_enabled': true,
         'two_factor_secret': secret,
@@ -266,7 +268,34 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
         ],
       ),
     );
-    if (confirmed == true) await auth.logout();
+    if (confirmed != true) return;
+    try {
+      await auth.logout(everywhere: true);
+      if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Não foi possível sair dos outros aparelhos.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _deleteAccount() async {
+    final auth = context.read<AuthProvider>();
+    final deleted = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) =>
+          _DeleteAccountDialog(hasPassword: auth.hasPasswordAuth),
+    );
+    if (deleted != true) return;
+    // O login já não existe no servidor; aqui só se limpa este aparelho.
+    try {
+      await auth.logout();
+    } catch (_) {}
+    if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
   @override
@@ -403,8 +432,117 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
                     ),
                   ),
                 ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: theme.colorScheme.error,
+                      foregroundColor: theme.colorScheme.onError,
+                    ),
+                    onPressed: _deleteAccount,
+                    icon: const Icon(Icons.person_remove_outlined, size: 18),
+                    label: const Text('Excluir minha conta'),
+                  ),
+                ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Confirma e executa a exclusão. Fecha com `true` quando a conta saiu.
+class _DeleteAccountDialog extends StatefulWidget {
+  const _DeleteAccountDialog({required this.hasPassword});
+
+  final bool hasPassword;
+
+  @override
+  State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
+  final _controller = TextEditingController();
+  bool _deleting = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _delete() async {
+    final value = _controller.text;
+    setState(() {
+      _deleting = true;
+      _error = null;
+    });
+    final error = await AccountRepository().deleteAccount(
+      password: widget.hasPassword ? value : null,
+      confirm: widget.hasPassword ? null : value,
+    );
+    if (!mounted) return;
+    if (error == null) {
+      Navigator.pop(context, true);
+      return;
+    }
+    setState(() {
+      _deleting = false;
+      _error = error;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return PopScope(
+      canPop: !_deleting,
+      child: AlertDialog(
+        title: const Text('Excluir sua conta?'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Sua assinatura será cancelada agora, sem novas cobranças, e '
+                'todos os seus dados serão apagados. Não é possível desfazer.',
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _controller,
+                enabled: !_deleting,
+                obscureText: widget.hasPassword,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  labelText: widget.hasPassword
+                      ? 'Sua senha'
+                      : 'Digite EXCLUIR para confirmar',
+                  errorText: _error,
+                  errorMaxLines: 4,
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: _deleting ? null : () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: colors.error,
+              foregroundColor: colors.onError,
+            ),
+            onPressed: _deleting || _controller.text.trim().isEmpty
+                ? null
+                : _delete,
+            child: Text(_deleting ? 'Excluindo…' : 'Excluir conta'),
           ),
         ],
       ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/utils/phone.dart';
 import '../../../models/whatsapp_number.dart';
 import '../../../repositories/whatsapp_numbers_repository.dart';
 import '../../../widgets/app_card.dart';
@@ -21,19 +22,6 @@ class _WhatsappNumbersPageState extends State<WhatsappNumbersPage> {
   bool _loading = true;
   List<WhatsappNumber> _numbers = const [];
   int _limit = 1;
-
-  static const _countries = {
-    'BR': '+55',
-    'US': '+1',
-    'PT': '+351',
-    'ES': '+34',
-    'AR': '+54',
-    'MX': '+52',
-    'CA': '+1',
-    'FR': '+33',
-    'DE': '+49',
-    'IT': '+39',
-  };
 
   @override
   void initState() {
@@ -98,7 +86,7 @@ class _WhatsappNumbersPageState extends State<WhatsappNumbersPage> {
                 initialValue: country,
                 decoration: const InputDecoration(labelText: 'País'),
                 items: [
-                  for (final entry in _countries.entries)
+                  for (final entry in countryDialCodes.entries)
                     DropdownMenuItem(
                       value: entry.key,
                       child: Text('${entry.key} (${entry.value})'),
@@ -123,11 +111,18 @@ class _WhatsappNumbersPageState extends State<WhatsappNumbersPage> {
             FilledButton(
               onPressed: () async {
                 final name = nameController.text.trim();
-                final digits = numberController.text.replaceAll(RegExp(r'\D'), '');
-                if (name.isEmpty || digits.isEmpty) return;
+                if (name.isEmpty ||
+                    !isValidPhone(country, numberController.text)) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Informe o nome e o número com DDD.'),
+                    ),
+                  );
+                  return;
+                }
                 final userId = _activeUserId();
                 if (userId == null) return;
-                final full = '${_countries[country]}$digits';
+                final full = fullPhone(country, numberController.text);
                 await _repo.add(
                   userId: userId,
                   name: name,

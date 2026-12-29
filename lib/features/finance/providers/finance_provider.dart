@@ -139,6 +139,8 @@ class FinanceProvider extends ChangeNotifier {
   void _scheduleReload() {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 400), () {
+      // Mudança durante um carregamento: tenta de novo quando ele terminar.
+      if (_loading) return _scheduleReload();
       final userId = _userId;
       if (userId != null) load(userId, force: true);
     });

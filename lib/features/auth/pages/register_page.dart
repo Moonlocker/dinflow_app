@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show OAuthProvider;
 
+import '../../../core/utils/phone.dart';
 import '../../../widgets/app_card.dart';
 import '../../../widgets/brand_logo.dart';
 import '../../../widgets/social_login_buttons.dart';
@@ -15,19 +16,6 @@ class RegisterPage extends StatefulWidget {
 }
 
 class _RegisterPageState extends State<RegisterPage> {
-  static const Map<String, String> _countries = {
-    'BR': '+55',
-    'US': '+1',
-    'PT': '+351',
-    'ES': '+34',
-    'AR': '+54',
-    'MX': '+52',
-    'CA': '+1',
-    'FR': '+33',
-    'DE': '+49',
-    'IT': '+39',
-  };
-
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
@@ -47,12 +35,6 @@ class _RegisterPageState extends State<RegisterPage> {
     super.dispose();
   }
 
-  String _fullWhatsapp() {
-    final digits = _whatsappController.text.replaceAll(RegExp(r'\D'), '');
-    if (digits.isEmpty) return '';
-    return '${_countries[_country]!.replaceAll(RegExp(r'\D'), '')}$digits';
-  }
-
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
@@ -62,7 +44,7 @@ class _RegisterPageState extends State<RegisterPage> {
       name: _nameController.text.trim(),
       email: _emailController.text.trim(),
       password: _passwordController.text,
-      whatsapp: _fullWhatsapp(),
+      whatsapp: fullPhone(_country, _whatsappController.text),
       country: _country,
     );
 
@@ -175,7 +157,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                     labelText: 'País',
                                   ),
                                   items: [
-                                    for (final entry in _countries.entries)
+                                    for (final entry in countryDialCodes.entries)
                                       DropdownMenuItem(
                                         value: entry.key,
                                         child: Text(

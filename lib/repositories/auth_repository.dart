@@ -27,7 +27,16 @@ class AuthRepository {
     );
   }
 
-  Future<void> signOut() => _client.auth.signOut();
+  /// Encerra a sessão deste aparelho ou, com [everywhere], de todos.
+  Future<void> signOut({bool everywhere = false}) => _client.auth.signOut(
+    scope: everywhere ? SignOutScope.global : SignOutScope.local,
+  );
+
+  /// Confere o código do aplicativo autenticador (o banco limita os erros).
+  Future<bool> verifyTwoFactor(String code) async {
+    final ok = await _client.rpc('verify_two_factor', params: {'p_code': code});
+    return ok == true;
+  }
 
   Future<bool> signInWithOAuth(
     OAuthProvider provider, {

@@ -13,17 +13,23 @@ class AccountRepository {
     ]);
   }
 
-  /// Remove todos os dados do usuário (mantém a conta de autenticação).
-  Future<void> deleteAllData(String userId) async {
-    await Future.wait([
-      _client.from('transactions').delete().eq('user_id', userId),
-      _client.from('goals').delete().eq('user_id', userId),
-      _client.from('categories').delete().eq('user_id', userId),
-      _client.from('bill_reminders').delete().eq('user_id', userId),
-      _client.from('bill_payments').delete().eq('user_id', userId),
-      _client.from('notifications').delete().eq('user_id', userId),
-      _client.from('subscriptions').delete().eq('user_id', userId),
-      _client.from('user_whatsapp_numbers').delete().eq('user_id', userId),
-    ]);
+  /// Exclui a conta de quem está logado: cobrança, login e dados.
+  ///
+  /// Quem tem senha confirma com ela; quem entra só com o Google, com a
+  /// palavra EXCLUIR. Devolve a mensagem de erro, ou nulo se deu certo.
+  Future<String?> deleteAccount({String? password, String? confirm}) async {
+    const fallback = 'Verifique sua conexão e tente de novo.';
+    try {
+      await _client.functions.invoke(
+        'delete-account',
+        body: {'password': ?password, 'confirm': ?confirm},
+      );
+      return null;
+    } on FunctionException catch (error) {
+      final details = error.details;
+      return details is Map ? '${details['error'] ?? fallback}' : fallback;
+    } catch (_) {
+      return fallback;
+    }
   }
 }

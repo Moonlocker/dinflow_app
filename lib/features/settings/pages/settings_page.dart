@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/phone.dart';
 import '../../../models/profile.dart';
 import '../../../repositories/affiliate_repository.dart';
 import '../../../repositories/profile_repository.dart';
@@ -38,8 +39,6 @@ class _SettingsPageState extends State<SettingsPage> {
   String _country = 'BR';
   bool _affiliateEnabled = false;
   ImpersonationProvider? _impersonation;
-
-  static const _countries = ['BR', 'US', 'PT', 'ES', 'AR', 'MX', 'CA', 'FR', 'DE', 'IT'];
 
   /// Perfil ativo (impersonado, quando aplicável; senão o do usuário real).
   Profile? _activeProfile() =>
@@ -85,14 +84,24 @@ class _SettingsPageState extends State<SettingsPage> {
   void _fillControllers(Profile? profile) {
     _nameController.text = profile?.name ?? '';
     _emailController.text = profile?.email ?? '';
-    _whatsappController.text = profile?.whatsapp ?? '';
-    _country = profile?.country ?? 'BR';
+    final country = profile?.country;
+    _country = countryDialCodes.containsKey(country) ? country! : 'BR';
+    _whatsappController.text = localPhone(_country, profile?.whatsapp);
   }
 
   Future<void> _saveProfile() async {
+    final phone = _whatsappController.text;
+    if (phone.trim().isNotEmpty && !isValidPhone(_country, phone)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Informe o WhatsApp completo, com DDD.'),
+        ),
+      );
+      return;
+    }
     final values = {
       'name': _nameController.text.trim(),
-      'whatsapp': _whatsappController.text.trim(),
+      'whatsapp': fullPhone(_country, phone),
       'country': _country,
     };
     setState(() => _savingProfile = true);
@@ -390,14 +399,17 @@ class _SettingsPageState extends State<SettingsPage> {
               TextField(
                 controller: _whatsappController,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(labelText: 'WhatsApp principal'),
+                decoration: InputDecoration(
+                  labelText: 'WhatsApp principal',
+                  prefixText: '${countryDialCodes[_country]} ',
+                ),
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 initialValue: _country,
                 decoration: const InputDecoration(labelText: 'País'),
                 items: [
-                  for (final country in _countries)
+                  for (final country in countryDialCodes.keys)
                     DropdownMenuItem(value: country, child: Text(country)),
                 ],
                 onChanged: (value) => setState(() => _country = value ?? 'BR'),
