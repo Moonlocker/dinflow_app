@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/config/app_config.dart';
 import '../../core/navigation/app_pages.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/theme_controller.dart';
@@ -15,14 +16,12 @@ import '../education/pages/education_page.dart';
 import '../education/providers/education_provider.dart';
 import '../finance/providers/finance_provider.dart';
 import '../goals/pages/goals_page.dart';
-import '../impersonation/providers/impersonation_provider.dart';
 import '../notifications/pages/notifications_page.dart';
 import '../notifications/providers/notifications_provider.dart';
 import '../open_finance/providers/open_finance_provider.dart';
 import '../page_visibility/providers/page_visibility_provider.dart';
 import '../reports/pages/reports_page.dart';
 import '../settings/pages/settings_page.dart';
-import '../superadmin/pages/superadmin_page.dart';
 import '../transactions/pages/transactions_page.dart';
 import '../../widgets/whatsapp_icon.dart';
 import 'widgets/dinflow_bottom_nav.dart';
@@ -31,7 +30,7 @@ import 'widgets/dinflow_bottom_nav.dart';
 ///
 /// A lista de destinos é montada a partir de [PageVisibilityProvider], que
 /// reflete a configuração feita pelo superadmin no webapp (páginas ocultas
-/// não aparecem e a ordem é respeitada). Também trata a impersonation.
+/// não aparecem e a ordem é respeitada).
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
 
@@ -41,70 +40,30 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   String _currentKey = 'dashboard';
-  ImpersonationProvider? _impersonation;
-  String? _loadedUserId;
-  bool _autoOpenedAdmin = false;
 
   @override
   void initState() {
     super.initState();
-    _impersonation = context.read<ImpersonationProvider>();
-    _impersonation!.addListener(_onImpersonationChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<PageVisibilityProvider>().load();
-      _loadCurrentUser(force: false);
-      _maybeOpenAdminPanel();
+      _loadCurrentUser();
     });
   }
 
-  /// Abre automaticamente o painel admin (como o webapp faz no `/superadmin`)
-  /// quando o usuário logado é superadmin e não há impersonation em curso.
-  void _maybeOpenAdminPanel() {
-    if (_autoOpenedAdmin) return;
-    if (_impersonation?.isImpersonating ?? false) return;
+  /// Carrega os dados do usuário ativo.
+  void _loadCurrentUser() {
     final auth = context.read<AuthProvider>();
-    final isSuperadmin = auth.profile?.isSuperadmin ?? false;
-    if (!isSuperadmin) return;
-    _autoOpenedAdmin = true;
-    Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => const SuperAdminPage()));
-  }
-
-  @override
-  void dispose() {
-    _impersonation?.removeListener(_onImpersonationChanged);
-    super.dispose();
-  }
-
-  void _onImpersonationChanged() {
-    if (!mounted) return;
-    final target =
-        context.read<ImpersonationProvider>().impersonatedUserId ??
-        context.read<AuthProvider>().user?.id;
-    if (target == _loadedUserId) {
-      // Apenas os dados do perfil mudaram (ex.: nome/avatar); não recarrega tudo.
-      setState(() {});
-      return;
-    }
-    _loadCurrentUser(force: true);
-  }
-
-  /// Carrega os dados do usuário ativo (real ou impersonado).
-  void _loadCurrentUser({required bool force}) {
-    final auth = context.read<AuthProvider>();
-    final impersonation = context.read<ImpersonationProvider>();
-    final profile = impersonation.impersonatedProfile ?? auth.profile;
+    final profile = auth.profile;
     final userId = profile?.id ?? auth.user?.id;
     if (userId == null) return;
-    _loadedUserId = userId;
 
-    context.read<FinanceProvider>().load(userId, force: force);
+    context.read<FinanceProvider>().load(userId);
     context.read<FinanceProvider>().setAuthorFilter(null);
-    context.read<BillsProvider>().load(userId, force: force);
-    context.read<NotificationsProvider>().load(userId, force: force);
-    context.read<EducationProvider>().load(force: force);
-    context.read<OpenFinanceProvider>().load(userId, force: force);
+    context.read<BillsProvider>().load(userId);
+    context.read<NotificationsProvider>().load(userId);
+    context.read<EducationProvider>().load();
+    context.read<OpenFinanceProvider>().load(userId);
     context.read<AuthorProvider>().load(
       userId: userId,
       mainWhatsapp: profile?.whatsapp,
@@ -149,16 +108,15 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) {
     final visibility = context.watch<PageVisibilityProvider>();
-    final impersonation = context.watch<ImpersonationProvider>();
     final auth = context.watch<AuthProvider>();
-    final activeProfile = impersonation.impersonatedProfile ?? auth.profile;
+    final activeProfile = auth.profile;
     // Sem plano ativo, apenas Configurações fica acessível (como no webapp),
     // exceto quando existe um plano gratuito configurado como fallback.
     final hasFreeFallback = auth.planAccess?.isFree == true;
     final requiresSubscription =
         activeProfile != null &&
         !activeProfile.isSubscriptionActive &&
-        !impersonation.isImpersonating &&
+        !activeProfile.isSuperadmin &&
         !hasFreeFallback;
 
     var keys = _resolvedKeys(visibility);
@@ -192,11 +150,6 @@ class _AppShellState extends State<AppShell> {
       ),
       body: Column(
         children: [
-          if (impersonation.isImpersonating)
-            _ImpersonationBanner(
-              name: impersonation.impersonatedProfile?.displayName ?? 'usuário',
-              onStop: () => context.read<ImpersonationProvider>().stop(),
-            ),
           if (requiresSubscription) const _SubscriptionBanner(),
           Expanded(
             child: IndexedStack(
@@ -320,8 +273,9 @@ class _AppShellState extends State<AppShell> {
                   ),
                 ),
                 _AccountButton(
-                  onOpenAdmin: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const SuperAdminPage()),
+                  onOpenAdmin: () => launchUrl(
+                    Uri.parse('${AppConfig.webAppUrl}/superadmin'),
+                    mode: LaunchMode.externalApplication,
                   ),
                   onOpenSettings: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const SettingsPage()),
@@ -347,8 +301,7 @@ class _DashboardGreeting extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final auth = context.watch<AuthProvider>();
-    final impersonation = context.watch<ImpersonationProvider>();
-    final activeProfile = impersonation.impersonatedProfile ?? auth.profile;
+    final activeProfile = auth.profile;
     final name =
         activeProfile?.firstName ??
         activeProfile?.displayName ??
@@ -397,54 +350,14 @@ class _SubscriptionBanner extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'Sua assinatura não está ativa. Renove para liberar todos os recursos.',
+                AppConfig.storeBuild
+                    ? 'Sua assinatura não está ativa.'
+                    : 'Sua assinatura não está ativa. Renove para liberar todos os recursos.',
                 style: theme.textTheme.bodySmall?.copyWith(
                   fontWeight: FontWeight.w600,
                   color: theme.colorScheme.error,
                 ),
               ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ImpersonationBanner extends StatelessWidget {
-  const _ImpersonationBanner({required this.name, required this.onStop});
-
-  final String name;
-  final VoidCallback onStop;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final mintColor = theme.brightness == Brightness.dark
-        ? AppColors.mint
-        : theme.colorScheme.primary;
-    return Material(
-      color: mintColor.withValues(alpha: 0.12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        child: Row(
-          children: [
-            Icon(Icons.visibility_outlined, size: 18, color: mintColor),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Acessando como $name',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: mintColor,
-                ),
-              ),
-            ),
-            TextButton(
-              onPressed: onStop,
-              child: const Text('Parar de acessar'),
             ),
           ],
         ),
@@ -504,8 +417,7 @@ class _AccountButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final auth = context.watch<AuthProvider>();
-    final impersonation = context.watch<ImpersonationProvider>();
-    final activeProfile = impersonation.impersonatedProfile ?? auth.profile;
+    final activeProfile = auth.profile;
     final isSuperadmin = auth.profile?.isSuperadmin ?? false;
     final hasAuthors = context.watch<AuthorProvider>().hasMultiple;
 
@@ -541,14 +453,6 @@ class _AccountButton extends StatelessWidget {
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
-              if (impersonation.isImpersonating)
-                Text(
-                  'Modo impersonation',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
             ],
           ),
         ),
@@ -564,14 +468,14 @@ class _AccountButton extends StatelessWidget {
               ],
             ),
           ),
-        if (isSuperadmin && !impersonation.isImpersonating)
+        if (isSuperadmin)
           const PopupMenuItem<String>(
             value: 'admin',
             child: Row(
               children: [
                 Icon(Icons.admin_panel_settings_outlined, size: 18),
                 SizedBox(width: 8),
-                Text('Painel Admin'),
+                Text('Painel no navegador'),
               ],
             ),
           ),

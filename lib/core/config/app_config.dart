@@ -21,8 +21,17 @@ class AppConfig {
   );
 
   static const String appName = 'DinFlow';
+
+  /// Igual ao `version` do pubspec.yaml (conferido em test/version_test.dart).
+  static const String appVersion = '1.1.0';
+
+  /// Versão publicada nas lojas: não mostra preços, planos nem links de
+  /// pagamento, que as regras do Google Play e da App Store restringem.
+  /// Ative com `--dart-define=STORE_BUILD=true`.
+  static const bool storeBuild = bool.fromEnvironment('STORE_BUILD');
+
   static const String authStorageKey = 'dinflow-auth-token';
-  static const String supportEmail = 'contato@dinflow.com.br';
+  static const String supportEmail = 'suporte@dinflow.com.br';
 
   /// URL pública do webapp (usada em links de indicação/afiliados).
   static const String webAppUrl = String.fromEnvironment(

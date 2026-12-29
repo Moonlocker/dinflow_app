@@ -12,7 +12,6 @@ import '../../../repositories/profile_repository.dart';
 import '../../../widgets/app_card.dart';
 import '../../../widgets/empty_state.dart';
 import '../../auth/providers/auth_provider.dart';
-import '../../impersonation/providers/impersonation_provider.dart';
 
 /// Programa "Indique e Ganhe" (afiliação) do usuário.
 class AffiliatePage extends StatefulWidget {
@@ -32,12 +31,9 @@ class _AffiliatePageState extends State<AffiliatePage> {
   List<Map<String, dynamic>> _earnings = const [];
   List<Map<String, dynamic>> _withdrawals = const [];
 
-  String? _activeUserId() =>
-      context.read<ImpersonationProvider>().impersonatedUserId ??
-      context.read<AuthProvider>().user?.id;
+  String? _activeUserId() => context.read<AuthProvider>().user?.id;
 
   String? get _affiliateCode =>
-      context.read<ImpersonationProvider>().impersonatedProfile?.affiliateCode ??
       context.read<AuthProvider>().profile?.affiliateCode;
 
   @override
@@ -88,16 +84,8 @@ class _AffiliatePageState extends State<AffiliatePage> {
     if (userId == null) return;
     final repo = ProfileRepository();
     await repo.updateProfile(userId, {'affiliate_code': code});
-    final updated = await repo.fetchProfile(userId);
     if (!mounted) return;
-    if (updated != null) {
-      final impersonation = context.read<ImpersonationProvider>();
-      if (impersonation.isImpersonating) {
-        impersonation.start(updated);
-      } else {
-        await context.read<AuthProvider>().refresh();
-      }
-    }
+    await context.read<AuthProvider>().refresh();
   }
 
   String _generateCode() {

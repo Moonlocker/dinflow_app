@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../models/plan.dart';
 import '../../../repositories/subscription_repository.dart';
@@ -44,7 +45,9 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     });
     try {
       final results = await Future.wait([
-        _repo.fetchActivePlans(),
+        AppConfig.storeBuild
+            ? Future.value(const <Plan>[])
+            : _repo.fetchActivePlans(),
         _repo.fetchActiveGateway(),
       ]);
       if (!mounted) return;
@@ -274,11 +277,12 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                             spacing: 8,
                             runSpacing: 8,
                             children: [
-                              OutlinedButton.icon(
-                                onPressed: _openPortal,
-                                icon: const Icon(Icons.open_in_new, size: 18),
-                                label: const Text('Gerenciar'),
-                              ),
+                              if (!AppConfig.storeBuild)
+                                OutlinedButton.icon(
+                                  onPressed: _openPortal,
+                                  icon: const Icon(Icons.open_in_new, size: 18),
+                                  label: const Text('Gerenciar'),
+                                ),
                               OutlinedButton.icon(
                                 onPressed: _loadingHistory
                                     ? null
@@ -319,107 +323,109 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    SegmentedButton<String>(
-                      segments: const [
-                        ButtonSegment(value: 'monthly', label: Text('Mensal')),
-                        ButtonSegment(value: 'yearly', label: Text('Anual')),
-                      ],
-                      selected: {_cycle},
-                      onSelectionChanged: (value) =>
-                          setState(() => _cycle = value.first),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Planos disponíveis',
-                      style: Theme.of(context).textTheme.titleSmall
-                          ?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Pagamento seguro via ${_gateway == 'stripe' ? 'Stripe' : _gateway}.',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    if (!AppConfig.storeBuild) ...[
+                      const SizedBox(height: 16),
+                      SegmentedButton<String>(
+                        segments: const [
+                          ButtonSegment(value: 'monthly', label: Text('Mensal')),
+                          ButtonSegment(value: 'yearly', label: Text('Anual')),
+                        ],
+                        selected: {_cycle},
+                        onSelectionChanged: (value) =>
+                            setState(() => _cycle = value.first),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    if (_visiblePlans.isEmpty)
-                      const EmptyState(
-                        icon: Icons.credit_card_outlined,
-                        message: 'Nenhum plano disponível no momento.',
-                      )
-                    else
-                      for (final plan in _visiblePlans)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: AppCard(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        plan.name,
+                      const SizedBox(height: 16),
+                      Text(
+                        'Planos disponíveis',
+                        style: Theme.of(context).textTheme.titleSmall
+                            ?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Pagamento seguro via ${_gateway == 'stripe' ? 'Stripe' : _gateway}.',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      if (_visiblePlans.isEmpty)
+                        const EmptyState(
+                          icon: Icons.credit_card_outlined,
+                          message: 'Nenhum plano disponível no momento.',
+                        )
+                      else
+                        for (final plan in _visiblePlans)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: AppCard(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          plan.name,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleSmall
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                        ),
+                                      ),
+                                      Text(
+                                        '${formatCurrency(plan.price)} / ${plan.recurrenceLabel}',
                                         style: Theme.of(context)
                                             .textTheme
-                                            .titleSmall
+                                            .bodyMedium
                                             ?.copyWith(
                                               fontWeight: FontWeight.w700,
                                             ),
                                       ),
-                                    ),
-                                    Text(
-                                      '${formatCurrency(plan.price)} / ${plan.recurrenceLabel}',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodyMedium
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                    ),
-                                  ],
-                                ),
-                                if (plan.features.isNotEmpty) ...[
-                                  const SizedBox(height: 8),
-                                  for (final feature in plan.features)
-                                    Padding(
-                                      padding: const EdgeInsets.only(bottom: 2),
-                                      child: Row(
-                                        children: [
-                                          const Icon(
-                                            Icons.check,
-                                            size: 16,
-                                            color: Color(0xFF10B981),
-                                          ),
-                                          const SizedBox(width: 6),
-                                          Expanded(child: Text(feature)),
-                                        ],
-                                      ),
-                                    ),
-                                ],
-                                const SizedBox(height: 8),
-                                SizedBox(
-                                  width: double.infinity,
-                                  child: FilledButton(
-                                    onPressed: _busyPlanId == null
-                                        ? () => _subscribe(plan)
-                                        : null,
-                                    child: _busyPlanId == plan.id
-                                        ? const SizedBox(
-                                            height: 18,
-                                            width: 18,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                            ),
-                                          )
-                                        : const Text('Assinar'),
+                                    ],
                                   ),
-                                ),
-                              ],
+                                  if (plan.features.isNotEmpty) ...[
+                                    const SizedBox(height: 8),
+                                    for (final feature in plan.features)
+                                      Padding(
+                                        padding: const EdgeInsets.only(bottom: 2),
+                                        child: Row(
+                                          children: [
+                                            const Icon(
+                                              Icons.check,
+                                              size: 16,
+                                              color: Color(0xFF10B981),
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Expanded(child: Text(feature)),
+                                          ],
+                                        ),
+                                      ),
+                                  ],
+                                  const SizedBox(height: 8),
+                                  SizedBox(
+                                    width: double.infinity,
+                                    child: FilledButton(
+                                      onPressed: _busyPlanId == null
+                                          ? () => _subscribe(plan)
+                                          : null,
+                                      child: _busyPlanId == plan.id
+                                          ? const SizedBox(
+                                              height: 18,
+                                              width: 18,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                              ),
+                                            )
+                                          : const Text('Assinar'),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
-                        ),
+                    ],
                   ],
                 ),
               ),

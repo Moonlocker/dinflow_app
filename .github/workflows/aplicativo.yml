@@ -1,0 +1,64 @@
+name: Aplicativo
+
+# Gera o instalador de teste do Android e confere se a versão do iPhone compila.
+# Rode em Actions > Aplicativo > Run workflow.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.50.4
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar Flutter
+        run: |
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Instalar Flutter
+        run: |
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter build apk --release --target-platform android-arm64 --dart-define=STORE_BUILD=true
+      - name: Conferir identidade e versão do Android
+        run: |
+          tool=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tool/aapt" dump badging build/app/outputs/flutter-apk/app-release.apk | grep -E "^package|targetSdk|sdkVersion|uses-permission|application-label:"
+          "$tool/zipalign" -c -P 16 -v 4 build/app/outputs/flutter-apk/app-release.apk | tail -1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dinflow-teste-android
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 14
+
+  iphone:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar Flutter
+        run: |
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - run: xcodebuild -version && flutter build ios --release --no-codesign --dart-define=STORE_BUILD=true

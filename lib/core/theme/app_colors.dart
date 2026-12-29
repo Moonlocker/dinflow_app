@@ -2,25 +2,24 @@ import 'package:flutter/material.dart';
 
 /// Tokens semânticos de cor do DinFlow.
 ///
-/// A versão mobile usa uma identidade premium focada no tema escuro:
-/// fundo quase preto, cartões em cinza-escuro e destaque em verde-menta.
+/// Mesmos valores de `src/index.css` do site; ao mudar lá, mude aqui também.
 class AppColors {
   const AppColors._();
 
   // Marca
-  static const Color primary = Color(0xFF1ABC9C);
-  static const Color primaryLight = Color(0xFF28E2BC);
-  static const Color primaryDark = Color(0xFF149077);
+  static const Color primary = Color(0xFF0B7456);
+  static const Color primaryLight = Color(0xFF259374);
+  static const Color primaryDark = Color(0xFF075440);
 
-  // Destaque do tema escuro: verde-menta (#8BE0C4) dos designs de referência.
-  static const Color mint = Color(0xFF8BE0C4);
-  static const Color mintDark = Color(0xFF1C3A30);
-  static const Color onMint = Color(0xFF0C1B15);
+  // Destaque do tema escuro: o mesmo verde do site.
+  static const Color mint = Color(0xFF33C192);
+  static const Color mintDark = Color(0xFF144336);
+  static const Color onMint = Color(0xFF091512);
 
   // Semânticas (iguais em ambos os temas)
-  static const Color success = Color(0xFF1ABC9C);
+  static const Color success = Color(0xFF0B7456);
   static const Color warning = Color(0xFFF59E0B);
-  static const Color danger = Color(0xFFD03232);
+  static const Color danger = Color(0xFFBE272C);
   static const Color income = Color(0xFF10B981);
   static const Color expense = Color(0xFFEF4444);
   static const Color balance = Color(0xFF3B82F6);
@@ -39,23 +38,23 @@ class AppColors {
     onPrimary: Colors.white,
     primaryContainer: primaryLight,
     onPrimaryContainer: Colors.white,
-    secondary: Color(0xFFF4F5F6),
-    onSecondary: Color(0xFF22262A),
-    secondaryContainer: Color(0xFFF4F5F6),
-    onSecondaryContainer: Color(0xFF22262A),
+    secondary: Color(0xFFEBF0EE),
+    onSecondary: Color(0xFF16221F),
+    secondaryContainer: Color(0xFFEBF0EE),
+    onSecondaryContainer: Color(0xFF16221F),
     tertiary: primary,
     onTertiary: Colors.white,
     error: danger,
     onError: Colors.white,
     surface: Color(0xFFFFFFFF),
-    onSurface: Color(0xFF22262A),
-    surfaceContainerHighest: Color(0xFFF4F5F6),
-    onSurfaceVariant: Color(0xFF66737F),
-    outline: Color(0xFFE3E6E8),
-    outlineVariant: Color(0xFFE3E6E8),
+    onSurface: Color(0xFF16221F),
+    surfaceContainerHighest: Color(0xFFEBF0EE),
+    onSurfaceVariant: Color(0xFF596965),
+    outline: Color(0xFFDAE2DF),
+    outlineVariant: Color(0xFFDAE2DF),
     shadow: Color(0x1A000000),
     scrim: Color(0x80000000),
-    inverseSurface: Color(0xFF22262A),
+    inverseSurface: Color(0xFF16221F),
     onInverseSurface: Color(0xFFF9FAFB),
     inversePrimary: primaryLight,
   );
@@ -66,28 +65,28 @@ class AppColors {
     onPrimary: onMint,
     primaryContainer: mintDark,
     onPrimaryContainer: mint,
-    secondary: Color(0xFF1D1F23),
-    onSecondary: Color(0xFFF2F5F4),
-    secondaryContainer: Color(0xFF23262B),
-    onSecondaryContainer: Color(0xFFF2F5F4),
+    secondary: Color(0xFF18201E),
+    onSecondary: Color(0xFFF9FAFB),
+    secondaryContainer: Color(0xFF293230),
+    onSecondaryContainer: Color(0xFFF9FAFB),
     tertiary: mint,
     onTertiary: onMint,
-    error: Color(0xFFFF6B60),
+    error: Color(0xFFE45D58),
     onError: Color(0xFF3A0D0A),
-    surface: Color(0xFF1D1F23),
-    onSurface: Color(0xFFF2F5F4),
-    surfaceContainerHighest: Color(0xFF23262B),
-    onSurfaceVariant: Color(0xFF9AA6A0),
-    outline: Color(0xFF2A2E33),
-    outlineVariant: Color(0xFF24282D),
+    surface: Color(0xFF18201E),
+    onSurface: Color(0xFFF9FAFB),
+    surfaceContainerHighest: Color(0xFF293230),
+    onSurfaceVariant: Color(0xFF9CA3AF),
+    outline: Color(0xFF2E3836),
+    outlineVariant: Color(0xFF2E3836),
     shadow: Color(0x40000000),
     scrim: Color(0x80000000),
-    inverseSurface: Color(0xFFF2F5F4),
-    onInverseSurface: Color(0xFF111315),
+    inverseSurface: Color(0xFFF9FAFB),
+    onInverseSurface: Color(0xFF0F1513),
     inversePrimary: mintDark,
   );
 
   // Fundo das telas (o `background` do web é distinto do `card`)
-  static const Color lightBackground = Color(0xFFF3F5F7);
-  static const Color darkBackground = Color(0xFF111315);
+  static const Color lightBackground = Color(0xFFF6F8F7);
+  static const Color darkBackground = Color(0xFF0F1513);
 }

@@ -7,11 +7,9 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/utils/phone.dart';
 import '../../../models/profile.dart';
 import '../../../repositories/affiliate_repository.dart';
-import '../../../repositories/profile_repository.dart';
 import '../../../widgets/app_card.dart';
 import '../../affiliate/pages/affiliate_page.dart';
 import '../../auth/providers/auth_provider.dart';
-import '../../impersonation/providers/impersonation_provider.dart';
 import '../../open_finance/pages/connected_accounts_page.dart';
 import '../../subscription/pages/subscription_page.dart';
 import 'category_settings_page.dart';
@@ -38,18 +36,11 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _uploadingAvatar = false;
   String _country = 'BR';
   bool _affiliateEnabled = false;
-  ImpersonationProvider? _impersonation;
-
-  /// Perfil ativo (impersonado, quando aplicável; senão o do usuário real).
-  Profile? _activeProfile() =>
-      _impersonation?.impersonatedProfile ?? context.read<AuthProvider>().profile;
 
   @override
   void initState() {
     super.initState();
-    _impersonation = context.read<ImpersonationProvider>();
-    _impersonation!.addListener(_onImpersonationChanged);
-    _fillControllers(_activeProfile());
+    _fillControllers(context.read<AuthProvider>().profile);
     _loadAffiliate();
   }
 
@@ -65,7 +56,6 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   void dispose() {
-    _impersonation?.removeListener(_onImpersonationChanged);
     _nameController.dispose();
     _emailController.dispose();
     _whatsappController.dispose();
@@ -73,12 +63,6 @@ class _SettingsPageState extends State<SettingsPage> {
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
-  }
-
-  void _onImpersonationChanged() {
-    if (!mounted) return;
-    _fillControllers(_activeProfile());
-    setState(() {});
   }
 
   void _fillControllers(Profile? profile) {
@@ -106,7 +90,7 @@ class _SettingsPageState extends State<SettingsPage> {
     };
     setState(() => _savingProfile = true);
     try {
-      await _persistProfile(values);
+      await context.read<AuthProvider>().updateProfile(values);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Perfil atualizado!')),
@@ -121,25 +105,9 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
-  /// Grava os dados no usuário ativo (impersonado ou o próprio).
-  Future<void> _persistProfile(Map<String, dynamic> values) async {
-    final impersonation = context.read<ImpersonationProvider>();
-    if (impersonation.isImpersonating) {
-      final id = impersonation.impersonatedUserId!;
-      final repo = ProfileRepository();
-      await repo.updateProfile(id, values);
-      final updated = await repo.fetchProfile(id);
-      if (updated != null) impersonation.start(updated);
-    } else {
-      await context.read<AuthProvider>().updateProfile(values);
-    }
-  }
-
   Future<void> _pickAvatar() async {
-    final impersonation = context.read<ImpersonationProvider>();
     final auth = context.read<AuthProvider>();
-    final userId = impersonation.impersonatedUserId ?? auth.user?.id;
-    if (userId == null) return;
+    if (auth.user == null) return;
     final picked = await ImagePicker().pickImage(
       source: ImageSource.gallery,
       maxWidth: 512,
@@ -154,19 +122,7 @@ class _SettingsPageState extends State<SettingsPage> {
           picked.name.contains('.') ? picked.name.split('.').last.toLowerCase() : 'jpg';
       if (extension == 'jpeg') extension = 'jpg';
 
-      if (impersonation.isImpersonating) {
-        final repo = ProfileRepository();
-        final url = await repo.uploadAvatar(
-          userId: userId,
-          bytes: bytes,
-          extension: extension,
-        );
-        await repo.updateProfile(userId, {'avatar_url': url});
-        final updated = await repo.fetchProfile(userId);
-        if (updated != null) impersonation.start(updated);
-      } else {
-        await auth.uploadAvatar(bytes: bytes, extension: extension);
-      }
+      await auth.uploadAvatar(bytes: bytes, extension: extension);
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -184,7 +140,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<void> _removeAvatar() async {
     try {
-      await _persistProfile({'avatar_url': null});
+      await context.read<AuthProvider>().updateProfile({'avatar_url': null});
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Avatar removido.')),
@@ -250,7 +206,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<void> _togglePreference(String key, bool value) async {
     try {
-      await _persistProfile({key: value});
+      await context.read<AuthProvider>().updateProfile({key: value});
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -286,9 +242,7 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final auth = context.watch<AuthProvider>();
-    final impersonation = context.watch<ImpersonationProvider>();
-    final profile = impersonation.impersonatedProfile ?? auth.profile;
-    final isImpersonating = impersonation.isImpersonating;
+    final profile = auth.profile;
     final whatsappAllowed = auth.planAccess?.allowWhatsappMessages ?? true;
 
     return ListView(
@@ -305,25 +259,6 @@ class _SettingsPageState extends State<SettingsPage> {
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
-        if (isImpersonating) ...[
-          const SizedBox(height: 16),
-          AppCard(
-            child: Row(
-              children: [
-                Icon(Icons.visibility_outlined, color: theme.colorScheme.primary),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'Você está acessando como ${profile?.displayName ?? 'usuário'}. '
-                    'As edições de perfil e preferências são aplicadas a este usuário; '
-                    'ações de conta (senha, segurança e assinatura) ficam indisponíveis.',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
         const _SectionTitle('Conta'),
         AppCard(
           child: Column(
@@ -446,19 +381,17 @@ class _SettingsPageState extends State<SettingsPage> {
                   label: 'Válida até',
                   value: formatDateOnly(profile!.subscriptionEndDate!.toIso8601String()),
                 ),
-              if (!isImpersonating) ...[
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const SubscriptionPage()),
-                    ),
-                    icon: const Icon(Icons.workspace_premium_outlined, size: 18),
-                    label: const Text('Gerenciar Assinatura'),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const SubscriptionPage()),
                   ),
+                  icon: const Icon(Icons.workspace_premium_outlined, size: 18),
+                  label: const Text('Gerenciar Assinatura'),
                 ),
-              ],
+              ),
             ],
           ),
         ),
@@ -572,9 +505,7 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         const _SectionTitle('Segurança'),
         AppCard(
-          onTap: isImpersonating
-              ? null
-              : () => Navigator.of(context).push(
+          onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const SecuritySettingsPage()),
                   ),
           child: Row(
@@ -591,7 +522,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           ?.copyWith(fontWeight: FontWeight.w700),
                     ),
                     Text(
-                      'Autenticação em dois fatores',
+                      'Duas etapas, dispositivos e exclusão da conta',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -604,7 +535,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ),
         const SizedBox(height: 16),
-        if (!isImpersonating && auth.hasPasswordAuth)
+        if (auth.hasPasswordAuth)
           AppCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -645,7 +576,7 @@ class _SettingsPageState extends State<SettingsPage> {
             ],
           ),
         ),
-        if (!isImpersonating && !auth.hasPasswordAuth) ...[
+        if (!auth.hasPasswordAuth) ...[
           const SizedBox(height: 16),
           AppCard(
             child: Row(
@@ -675,20 +606,18 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
               const SizedBox(height: 8),
               _InfoRow(label: 'Aplicativo', value: auth.globalSettings.appName),
-              const _InfoRow(label: 'Versão', value: '1.0.0'),
+              const _InfoRow(label: 'Versão', value: AppConfig.appVersion),
               const _InfoRow(label: 'Suporte', value: AppConfig.supportEmail),
             ],
           ),
         ),
-        if (!isImpersonating) ...[
-          const SizedBox(height: 16),
-          OutlinedButton.icon(
-            onPressed: _logout,
-            icon: const Icon(Icons.logout, color: Color(0xFFEF4444)),
-            label: const Text('Sair da conta',
-                style: TextStyle(color: Color(0xFFEF4444))),
-          ),
-        ],
+        const SizedBox(height: 16),
+        OutlinedButton.icon(
+          onPressed: _logout,
+          icon: const Icon(Icons.logout, color: Color(0xFFEF4444)),
+          label: const Text('Sair da conta',
+              style: TextStyle(color: Color(0xFFEF4444))),
+        ),
       ],
     );
   }

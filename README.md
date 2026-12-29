@@ -1,7 +1,7 @@
 # DinFlow App
 
 Aplicativo mobile do **DinFlow** — controle financeiro pessoal com integração
-WhatsApp, assinaturas, painel administrativo e conteúdo educacional.
+WhatsApp, assinaturas e conteúdo educacional.
 
 Mesmo backend do webapp: **Supabase** (Postgres + Auth + Storage + Realtime +
 Edge Functions). O app fala direto com o Supabase (PostgREST/RPC) e invoca as
@@ -64,26 +64,20 @@ flutter run \
   afiliação ("Indique e Ganhe"), WhatsApp oficial e assinatura.
 - **Afiliação**: código/link, estatísticas, indicações e saque via PIX.
 - **Modo demonstração**: tela com dados fictícios acessível pelo login.
-- **Impersonation**: superadmin pode "acessar como" um usuário.
 - **Realtime**: transações, metas, categorias, contas, pagamentos,
   notificações, educação e visibilidade de páginas.
-- **Painel SuperAdmin**: visão geral com gráficos, usuários (editar/excluir em
-  lote/impersonate), planos, pagamentos, comunicação (e-mail/notificação),
-  webhooks (config/logs/contas/instruções), WhatsApp (chat + editar usuário),
-  afiliados, analytics, educação e configurações globais (incl. uploads de
-  mídia, visibilidade de páginas e diagnóstico do sistema).
+- **Administração**: só no site; o aplicativo abre `/superadmin` no navegador.
+
+## Publicação
+
+Identidade, instalador de teste, chave e regras das lojas: [PUBLICACAO.md](PUBLICACAO.md).
 
 ## Configuração externa necessária
 
-1. **Migration de RLS** (no repositório do webapp):
-   aplicar `supabase/migrations/20260911000000_user_whatsapp_numbers_superadmin_policy.sql`
-   (policy de superadmin em `user_whatsapp_numbers` — necessária para a
-   impersonation).
-2. **Supabase Auth → URL Configuration**:
+1. **Supabase Auth → URL Configuration**:
    - Adicionar `io.dinflow.app://login-callback` em *Redirect URLs*.
    - Habilitar os provedores **Google** e **Apple**.
-3. Buckets usados pelos uploads já existem no webapp (`logos`, `education`,
-   `hero-media`, `landing-media`, `testimonials`, `avatars`).
+2. Bucket `avatars` já existe no webapp.
 
 ## Pendências / próximos passos
 
@@ -99,9 +93,3 @@ Itens menores ainda não implementados (ou implementados de forma simplificada):
 - [ ] **Analytics de páginas públicas** (Pixel/GTM) — não se aplica ao app
       autenticado; sem instrumentação.
 - [ ] **Instalação PWA / landing page** — itens inerentemente web.
-- [ ] **2FA obrigatório no login** — o webapp apenas armazena o flag; não há
-      verificação no login em nenhum dos dois.
-- [ ] **Diagnóstico do sistema**: funções que não aceitam corpo `{test:true}`
-      podem aparecer como "indisponível" (comportamento esperado do teste).
-- [ ] **Uploads de mídia**: logos/favicon no webapp também geram ícones PWA
-      (192/512); no app apenas o upload simples é feito.

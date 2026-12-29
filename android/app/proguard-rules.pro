@@ -9,8 +9,8 @@
 -keep class io.flutter.plugins.**  { *; }
 
 # Mantém os plugins registrados pelo Flutter acessíveis via canal de platform.
--keep class com.example.dinflow_app.* { *; }
--dontwarn com.example.dinflow_app.**
+-keep class br.com.dinflow.app.* { *; }
+-dontwarn br.com.dinflow.app.**
 
 # Módulos opcionais do Play Core (split install) ausentes em builds sem Play:
 -dontwarn com.google.android.play.core.splitcompat.**

@@ -7,7 +7,6 @@ import '../../../repositories/whatsapp_numbers_repository.dart';
 import '../../../widgets/app_card.dart';
 import '../../../widgets/empty_state.dart';
 import '../../auth/providers/auth_provider.dart';
-import '../../impersonation/providers/impersonation_provider.dart';
 
 /// Gerenciamento dos números de WhatsApp adicionais do usuário.
 class WhatsappNumbersPage extends StatefulWidget {
@@ -29,12 +28,9 @@ class _WhatsappNumbersPageState extends State<WhatsappNumbersPage> {
     _load();
   }
 
-  String? _activeUserId() =>
-      context.read<ImpersonationProvider>().impersonatedUserId ??
-      context.read<AuthProvider>().user?.id;
+  String? _activeUserId() => context.read<AuthProvider>().user?.id;
 
   String? _activeWhatsapp() =>
-      context.read<ImpersonationProvider>().impersonatedProfile?.whatsapp ??
       context.read<AuthProvider>().profile?.whatsapp;
 
   Future<void> _load() async {

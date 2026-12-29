@@ -15,10 +15,4 @@ class PageVisibilityRepository {
     if (data == null) return null;
     return PageVisibilitySettings.fromMap(data);
   }
-
-  Future<void> save(PageVisibilitySettings settings) async {
-    await _client
-        .from('page_visibility_settings')
-        .upsert({'id': 1, ...settings.toMap()});
-  }
 }

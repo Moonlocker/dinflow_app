@@ -52,30 +52,6 @@ class PageVisibilityProvider extends ChangeNotifier {
     _subscribeRealtime();
   }
 
-  Future<void> save(PageVisibilitySettings settings) async {
-    _settings = settings;
-    notifyListeners();
-    await _repository.save(settings);
-  }
-
-  Future<void> setDesktopVisible(String key, bool value) async {
-    final desktop = Map<String, bool>.from(_settings.desktop)..[key] = value;
-    await save(_settings.copyWith(desktop: desktop));
-  }
-
-  Future<void> setMobileVisible(String key, bool value) async {
-    final mobile = Map<String, bool>.from(_settings.mobile)..[key] = value;
-    await save(_settings.copyWith(mobile: mobile));
-  }
-
-  Future<void> setOrder(List<String> keys) async {
-    final order = <String, int>{};
-    for (var i = 0; i < keys.length; i++) {
-      order[keys[i]] = i;
-    }
-    await save(_settings.copyWith(order: order));
-  }
-
   void _subscribeRealtime() {
     if (_channel != null) return;
     _channel = Supabase.instance.client
