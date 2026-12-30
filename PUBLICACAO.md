@@ -28,7 +28,7 @@ da loja. A assinatura continua sendo feita no site.
 
 ### Chave de publicação (Android)
 
-1. Com o Java instalado, crie a chave **fora** desta pasta e guarde uma cópia segura:
+1. Com o Java 21 instalado, crie a chave **fora** desta pasta e guarde uma cópia segura:
    `keytool -genkey -v -keystore dinflow-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload`
 2. Crie `android/key.properties` (ignorado pelo Git):
    ```
