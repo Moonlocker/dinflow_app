@@ -39,6 +39,10 @@ class AppConfig {
     defaultValue: 'https://dinflow.com.br',
   );
 
+  /// Data da versão dos Termos e da Política publicada no site
+  /// (`LEGAL_VERSION` em LegalLinks.tsx).
+  static const String legalVersion = '2026-12-29';
+
   static const String avatarsBucket = 'avatars';
   static const String logosBucket = 'logos';
 

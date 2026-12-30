@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show OAuthProvider;
 
 import '../core/config/app_config.dart';
+import 'legal_text.dart';
 
 final Map<OAuthProvider, ({String label, IconData icon})> _meta = {
   OAuthProvider.google: (
@@ -51,6 +52,11 @@ class SocialLoginButtons extends StatelessWidget {
             label: Text(_meta[providers[i]]!.label),
           ),
         ],
+        const SizedBox(height: 12),
+        const LegalText(
+          'Ao criar uma conta por aqui, você aceita',
+          textAlign: TextAlign.center,
+        ),
       ],
     );
   }

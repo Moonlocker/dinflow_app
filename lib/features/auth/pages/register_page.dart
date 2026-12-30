@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show OAuthProvider;
 import '../../../core/utils/phone.dart';
 import '../../../widgets/app_card.dart';
 import '../../../widgets/brand_logo.dart';
+import '../../../widgets/legal_text.dart';
 import '../../../widgets/social_login_buttons.dart';
 import '../providers/auth_provider.dart';
 
@@ -24,6 +25,7 @@ class _RegisterPageState extends State<RegisterPage> {
   final _confirmController = TextEditingController();
   String _country = 'BR';
   bool _obscure = true;
+  bool _acceptedTerms = false;
 
   @override
   void dispose() {
@@ -179,7 +181,13 @@ class _RegisterPageState extends State<RegisterPage> {
                                     hintText: _country == 'BR'
                                         ? '(11) 99999-9999'
                                         : '+1 555 123 4567',
+                                    errorMaxLines: 2,
                                   ),
+                                  validator: (value) =>
+                                      (value ?? '').trim().isEmpty ||
+                                          isValidPhone(_country, value!)
+                                      ? null
+                                      : 'Informe o número completo, com DDD.',
                                 ),
                               ),
                             ],
@@ -222,7 +230,32 @@ class _RegisterPageState extends State<RegisterPage> {
                               return null;
                             },
                           ),
-                          const SizedBox(height: 20),
+                          const SizedBox(height: 12),
+                          FormField<bool>(
+                            validator: (_) => _acceptedTerms
+                                ? null
+                                : 'Marque o aceite para criar a conta.',
+                            builder: (field) => CheckboxListTile(
+                              value: _acceptedTerms,
+                              onChanged: (value) {
+                                setState(() => _acceptedTerms = value ?? false);
+                                field.didChange(_acceptedTerms);
+                                if (field.hasError) field.validate();
+                              },
+                              controlAffinity: ListTileControlAffinity.leading,
+                              contentPadding: EdgeInsets.zero,
+                              title: const LegalText('Li e aceito'),
+                              subtitle: field.hasError
+                                  ? Text(
+                                      field.errorText!,
+                                      style: TextStyle(
+                                        color: theme.colorScheme.error,
+                                      ),
+                                    )
+                                  : null,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
                           FilledButton(
                             onPressed: busy ? null : _submit,
                             child: busy

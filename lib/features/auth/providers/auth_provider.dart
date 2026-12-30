@@ -216,6 +216,9 @@ class AuthProvider extends ChangeNotifier {
         password: password,
         metadata: {
           'name': name,
+          // O cadastro só envia depois do aceite; aqui fica o registro dele.
+          'terms_accepted_at': DateTime.now().toUtc().toIso8601String(),
+          'terms_version': AppConfig.legalVersion,
           if (whatsapp != null && whatsapp.isNotEmpty) 'whatsapp': whatsapp,
           if (country != null && country.isNotEmpty) 'country': country,
         },
